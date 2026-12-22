@@ -133,13 +133,14 @@ request_json() {
 
   response_file="$(helper_response_file)"
   if [[ -n "$body" ]]; then
+    # Use stdin: Git Bash on Windows corrupts non-ASCII command arguments.
     status_code="$(
       curl -sS -X "$method" -w '%{http_code}' -o "$response_file" \
         "$url" \
         -H "Authorization: Bearer $PAPERCLIP_API_KEY" \
         -H "X-Paperclip-Run-Id: $PAPERCLIP_RUN_ID" \
         -H 'Content-Type: application/json' \
-        --data-binary "$body"
+        --data-binary @- <<<"$body"
     )"
   else
     status_code="$(

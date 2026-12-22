@@ -108,6 +108,8 @@ fi
 # Two attempts total: the shared heartbeat policy stops a control-plane write
 # after two consecutive failures, so the helper must not send a third.
 max_attempts=2
+# Send the payload on stdin: Git Bash on Windows converts command arguments to
+# the ANSI code page, which corrupts accents and other non-ASCII characters.
 attempt=1
 while :; do
   http_code=""
@@ -119,8 +121,8 @@ while :; do
       -H "Authorization: Bearer $PAPERCLIP_API_KEY" \
       -H "X-Paperclip-Run-Id: $PAPERCLIP_RUN_ID" \
       -H 'Content-Type: application/json' \
-      --data-binary "$payload" \
-      -w '\n%{http_code}'
+      --data-binary @- \
+      -w '\n%{http_code}' <<<"$payload"
   )"
   curl_exit=$?
   set -e

@@ -313,6 +313,7 @@ import {
   startServerMetrics,
   stopServerMetrics,
 } from "./services/server-metrics.js";
+import { withWindowsAnsiJsonRecovery } from "./middleware/json-body-encoding.js";
 import { chatWebhookBodyParser } from "./middleware/chat-webhook-body.js";
 import { postHogRequestContextMiddlewareForEnv } from "./services/posthog-direct/request-context.js";
 import * as serverTelemetry from "./telemetry.js";
@@ -612,7 +613,9 @@ export async function createApp(
   let dotPrincipalOAuth: ReturnType<typeof createPublicMcpOAuth> | null = null;
   const dotPrincipalHttp = createDotPrincipalHttp(() => dotPrincipalOAuth);
   app.use(dotPrincipalHttp.bodyParser);
-  const jsonBodyParser = express.json({ limit: DEFAULT_JSON_BODY_LIMIT, verify: captureRawBody });
+  const jsonBodyParser = withWindowsAnsiJsonRecovery(
+    express.json({ limit: DEFAULT_JSON_BODY_LIMIT, verify: captureRawBody }),
+  );
   // File tickets authenticate before parsing bytes; JSON attachments and computer file upload streams must remain raw bytes too.
   const isRawComputerTransferPut = (req: ExpressRequest) =>
     req.method === "PUT" && /^\/api\/computer-transfers\/[^/]+\/content$/.test(req.path);

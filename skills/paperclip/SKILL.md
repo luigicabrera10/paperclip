@@ -721,6 +721,8 @@ Do NOT use unprefixed paths like `/issues/PAP-123` or `/agents/cto` — always i
 
 **Preserve markdown line breaks (required):** build multiline JSON bodies from heredoc/file input (via the helper in Step 8 or `jq -n --arg comment "$comment"`). Never manually compress markdown into a one-line JSON `comment` string unless you intentionally want a single paragraph.
 
+**Preserve accents and symbols (required on Windows):** never put JSON that contains non-ASCII characters (`á`, `ñ`, `→`, emoji) in a `curl -d '...'` argument. Git Bash converts arguments to the Windows code page, and characters are lost. Send the body on stdin, for example `curl ... -H 'Content-Type: application/json' --data-binary @- <<'JSON'`, or write a UTF-8 file and use `--data-binary @file`.
+
 Example:
 
 ```md
