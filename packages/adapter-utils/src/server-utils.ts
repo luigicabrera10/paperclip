@@ -112,6 +112,7 @@ interface SpawnTarget {
   env?: Record<string, string | undefined>;
   cleanup?: () => Promise<void>;
   stdinPrefix?: string;
+  windowsVerbatimArguments?: boolean;
 }
 
 type RemoteExecutionSpec = SshRemoteExecutionSpec;
@@ -3859,10 +3860,16 @@ export async function resolveCommandForLogs(
   return (await resolveCommandPath(command, cwd, env)) ?? command;
 }
 
-function quoteForCmd(arg: string) {
-  if (!arg.length) return '""';
-  const escaped = arg.replace(/"/g, '""');
-  return /[\s"&<>|^()]/.test(escaped) ? `"${escaped}"` : escaped;
+function escapeCmdMetacharacters(value: string) {
+  return value.replace(/[()\][%!^"`<>&|;, *?]/g, "^$&");
+}
+
+/** Quote one argument for a .cmd/.bat wrapper that forwards it with `%*`. */
+function quoteForCmdWrapper(arg: string) {
+  // The wrapped program splits its command line with the MSVC rules.
+  const quoted = `"${arg.replace(/(\\*)"/g, '$1$1\\"').replace(/(\\*)$/, "$1$1")}"`;
+  // cmd.exe parses the text twice: here, and again when the wrapper expands %*.
+  return escapeCmdMetacharacters(escapeCmdMetacharacters(quoted));
 }
 
 export function sanitizeSshRemoteEnv(
@@ -3951,12 +3958,14 @@ async function resolveSpawnTarget(
     // ComSpec to PowerShell, which breaks cmd-specific flags like /d /s /c.
     const shell = resolveWindowsCmdShell(env);
     const commandLine = [
-      quoteForCmd(executable),
-      ...args.map(quoteForCmd),
+      escapeCmdMetacharacters(executable),
+      ...args.map(quoteForCmdWrapper),
     ].join(" ");
     return {
       command: shell,
-      args: ["/d", "/s", "/c", commandLine],
+      args: ["/d", "/s", "/c", `"${commandLine}"`],
+      // Node must not escape the quotes again: cmd.exe does not understand \".
+      windowsVerbatimArguments: true,
     };
   }
 
@@ -5063,6 +5072,7 @@ export async function runChildProcess(
           env: childEnv,
           detached: process.platform !== "win32",
           shell: false,
+          windowsVerbatimArguments: target.windowsVerbatimArguments,
           stdio: [processStdin != null ? "pipe" : "ignore", "pipe", "pipe"],
         }) as ChildProcessWithEvents;
         const startedAt = new Date().toISOString();

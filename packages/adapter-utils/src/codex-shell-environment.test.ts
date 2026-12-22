@@ -50,3 +50,9 @@ it.each([false, true])("keeps certificate-trust names allowed before sandbox val
   ]));
   expect(names).not.toContain("OPENAI_API_KEY");
 });
+
+it("admits the system variables that Windows shells need to start", () => {
+  expect(codexShellEnvironmentKeys({}, {}, false)).toEqual(expect.arrayContaining([
+    "SystemRoot", "ComSpec", "PATHEXT", "USERPROFILE", "APPDATA", "LOCALAPPDATA",
+  ]));
+});

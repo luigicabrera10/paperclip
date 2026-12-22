@@ -9,6 +9,12 @@ const PROVIDER_ONLY_KEYS: ReadonlySet<string> = new Set([
 const IDENTITY_KEYS = ["PAPERCLIP_AGENT_KEY_ID", "PAPERCLIP_AGENT_PUBLIC_KEY", "PAPERCLIP_AGENT_PRIVATE_KEY"];
 // Paperclip's gh and git launchers in the shell fetch the run's GitHub credential with this capability.
 const GITHUB_LAUNCHER_KEYS = ["PAPERCLIP_GITHUB_BROKER_TOKEN", "PAPERCLIP_GITHUB_BRIDGE_TOKEN"];
+// Windows programs need these to start; without SystemRoot, PowerShell fails with 8009001d.
+const WINDOWS_SYSTEM_KEYS = [
+  "SystemRoot", "windir", "SystemDrive", "ComSpec", "PATHEXT",
+  "USERPROFILE", "USERNAME", "USERDOMAIN", "HOMEDRIVE", "HOMEPATH", "APPDATA", "LOCALAPPDATA",
+  "ProgramData", "ProgramFiles", "ProgramFiles(x86)", "ProgramW6432",
+];
 
 /** Only resolved adapter configuration can opt a service secret into shell access.
  * The launch environment here is Paperclip-built, never ambient process.env.
@@ -26,6 +32,7 @@ export function codexShellEnvironmentKeys(
     .map(([key]) => key));
   return [...new Set([
     "PATH", "HOME", "LANG", "LANGUAGE", "LC_ALL", "LC_CTYPE", "TZ", "TMPDIR", "TEMP", "TMP", "CODEX_HOME",
+    ...WINDOWS_SYSTEM_KEYS,
     // Certificate-trust names stay inheritable even when the launch environment
     // does not carry them yet: sandboxes inject the values at execution time.
     "SSL_CERT_FILE", "SSL_CERT_DIR", "GIT_SSL_CAINFO", "NODE_EXTRA_CA_CERTS", "DENO_CERT", "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE",

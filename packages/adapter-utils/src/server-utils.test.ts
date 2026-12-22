@@ -336,6 +336,28 @@ describe("commandPathCandidates", () => {
   });
 });
 
+describe("runChildProcess with a Windows .cmd wrapper", () => {
+  it.skipIf(process.platform !== "win32")("delivers each argument unchanged", async () => {
+    const dir = await fs.mkdtemp(path.join(os.tmpdir(), "paperclip cmd (wrapper) & "));
+    try {
+      const wrapper = path.join(dir, "show.cmd");
+      await fs.writeFile(path.join(dir, "show.js"), "console.log(JSON.stringify(process.argv.slice(2)))");
+      await fs.writeFile(wrapper, `@ECHO off\r\n"${process.execPath}" "%~dp0\\show.js" %*\r\n`);
+      const args = [
+        'shell_environment_policy.inherit="all"',
+        'include_only=["PATH","ProgramFiles(x86)"]',
+        "two words", "", "%PATH%", "!x!", "a&echo b|c>d<e^f", "C:\\dir with space\\", 'back\\"slash', "-",
+      ];
+      const result = await runChildProcess(randomUUID(), wrapper, args, {
+        cwd: dir, env: {}, timeoutSec: 20, graceSec: 1, onLog: async () => {},
+      });
+      expect(JSON.parse(result.stdout)).toEqual(args);
+    } finally {
+      await fs.rm(dir, { recursive: true, force: true });
+    }
+  });
+});
+
 describe("sanitizeSshRemoteEnv", () => {
   it("drops inherited host shell identity variables for SSH remote execution", () => {
     expect(
