@@ -4514,17 +4514,13 @@ export function resolvePaperclipDesiredSkillNames(
 /**
  * Legacy adapters call the Paperclip API through the operational skill. Keep
  * that skill mounted even when an agent predates skill preferences or carries
- * an explicit empty desired set. Native runners provide the same authority
+ * an explicit empty desired set. No other skill is implicit: every other skill
+ * needs an explicit selection on the agent. Native runners provide the same authority
  * through their protocol and must continue to use the configurable-only
  * resolver above.
  */
 export const PAPERCLIP_OPERATIONAL_SKILL_KEY =
   "paperclipai/paperclip/paperclip";
-
-export const PAPERCLIP_FEEDBACK_SKILL_KEYS = [
-  "paperclipai/paperclip/complain",
-  "paperclipai/paperclip/suggestion-box",
-] as const;
 
 /**
  * Native Paperclip Runner sessions receive the control-plane contract through
@@ -4596,11 +4592,7 @@ export function resolveLegacyPaperclipDesiredSkillNames(
   );
   if (!operationalEntry) return desiredSkills;
 
-  const feedbackEntries = PAPERCLIP_FEEDBACK_SKILL_KEYS.flatMap((key) => {
-    const entry = availableEntries.find((candidate) => candidate.key.trim().toLowerCase() === key);
-    return entry ? [entry.key] : [];
-  });
-  return Array.from(new Set([operationalEntry.key, ...feedbackEntries, ...desiredSkills]));
+  return Array.from(new Set([operationalEntry.key, ...desiredSkills]));
 }
 
 export function writePaperclipSkillSyncPreference(

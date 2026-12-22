@@ -5,7 +5,7 @@ import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { agents, companies, companyMemberships, companySkillSources, companySkills, createDb, EMBEDDED_POSTGRES_TEST_TIMEOUT_MS, projectAccessMembers, projects, projectSkillSources } from "@paperclipai/db";
 import { and, eq } from "drizzle-orm";
-import { PAPERCLIP_FEEDBACK_SKILL_KEYS, PAPERCLIP_OPERATIONAL_SKILL_KEY } from "@paperclipai/adapter-utils/server-utils";
+import { PAPERCLIP_OPERATIONAL_SKILL_KEY } from "@paperclipai/adapter-utils/server-utils";
 import { meterDatabaseStatements } from "./helpers/database-statement-meter.js";
 import { getStorageService } from "../storage/index.js";
 import { companySkillService } from "../services/company-skills.js";
@@ -60,7 +60,7 @@ describeDatabase("selected runtime skill reconciliation", () => {
           cpuMicros: process.cpuUsage(cpu), selectBuilderCalls: select.mock.calls.length,
           insertBuilderCalls: insert.mock.calls.length, updateBuilderCalls: update.mock.calls.length,
           delivered: entries.map(entry => entry.key) }));
-        expect(entries.map(entry => entry.key).sort()).toEqual([PAPERCLIP_OPERATIONAL_SKILL_KEY, ...PAPERCLIP_FEEDBACK_SKILL_KEYS].sort());
+        expect(entries.map(entry => entry.key)).toEqual([PAPERCLIP_OPERATIONAL_SKILL_KEY]);
         expect(entries.every(entry => entry.sourceStatus === "available" && entry.versionId)).toBe(true);
       } finally {
         select.mockRestore();
@@ -110,7 +110,7 @@ describeDatabase("selected runtime skill reconciliation", () => {
     await db.insert(companyMemberships).values({ companyId, principalType: "agent", principalId: agent!.id, membershipRole: "member" });
     const actor: AuthorizationActor = { type: "agent", agentId: agent!.id, companyId, source: "agent_jwt" };
     const installed = await withSkillActor(actor, () => companySkillService(db).listRuntimeSkillEntries(companyId, {
-      selectionConfig: { paperclipSkillSync: { desiredSkills: [] } }, includeLegacy: true,
+      selectionConfig: { paperclipSkillSync: { desiredSkills: ["complain", "suggestion-box"] } }, includeLegacy: true,
     }));
     const keys = installed.map(entry => entry.key).reverse();
     const pins = new Map(installed.map(entry => [entry.key, entry.versionId!]));
@@ -212,7 +212,7 @@ describeDatabase("selected runtime skill reconciliation", () => {
       }));
       console.info(JSON.stringify({ phase: "actor-runtime", projects: 80, elapsedMs: performance.now() - runtimeStarted,
         selectBuilderCalls: select.mock.calls.length }));
-      expect(entries.map(entry => entry.key).sort()).toEqual([PAPERCLIP_OPERATIONAL_SKILL_KEY, ...PAPERCLIP_FEEDBACK_SKILL_KEYS].sort());
+      expect(entries.map(entry => entry.key)).toEqual([PAPERCLIP_OPERATIONAL_SKILL_KEY]);
     } finally { select.mockRestore(); }
     expect(counts[1]).toBeLessThanOrEqual(counts[0]! + 2);
   }, 30_000);

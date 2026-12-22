@@ -2998,8 +2998,7 @@ function inlineAgentFileMimeType(filename: string): string | null {
 
   // CEO and board-created onboarding chief-of-staff instructions assume the
   // core paperclip skills (board coordination, planning, hiring, memory).
-  // Union them into these skills-capable hires/creates so their desired skills
-  // match their instructions. Optional role
+  // Preselect them for these skills-capable hires/creates. Optional role
   // skills remain removable afterwards. Legacy adapters separately guarantee
   // the Paperclip operational skill as a runtime invariant.
   function defaultRoleSkillSelections(
@@ -3020,12 +3019,16 @@ function inlineAgentFileMimeType(filename: string): string | null {
       .map((key) => ({ key, versionId: null }));
   }
 
+  // An explicit list is the operator's choice, so defaults never extend it. The
+  // onboarding wizard is the exception: its first task depends on these skills.
   function withDefaultRoleSkillSelections(
     requested: AgentDesiredSkillEntry[] | undefined,
     defaults: AgentDesiredSkillEntry[] | undefined,
+    boardOnboardingFirstAgent: boolean,
   ): AgentDesiredSkillEntry[] | undefined {
     if (!defaults) return requested;
     if (!requested) return defaults;
+    if (!boardOnboardingFirstAgent) return requested;
     // Resolve explicit selections first: aliases can normalize to a default
     // key later, and the skill resolver keeps the first version selection.
     const merged = new Map(requested.map((entry) => [entry.key, entry]));
@@ -5074,6 +5077,7 @@ function inlineAgentFileMimeType(filename: string): string | null {
           hireOnboardingFirstAgent === true && req.actor.type === "board",
           requestedAdapterConfig,
         ),
+        hireOnboardingFirstAgent === true && req.actor.type === "board",
       ),
       "add",
     );
@@ -5417,6 +5421,7 @@ function inlineAgentFileMimeType(filename: string): string | null {
           createOnboardingFirstAgent === true && req.actor.type === "board",
           requestedAdapterConfig,
         ),
+        createOnboardingFirstAgent === true && req.actor.type === "board",
       ),
       "add",
     );

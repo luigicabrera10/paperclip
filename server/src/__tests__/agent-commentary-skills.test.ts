@@ -9,7 +9,7 @@ import { readPaperclipRuntimeSkillEntries, resolveLegacyPaperclipDesiredSkillNam
 import { prepareClaudePromptBundle } from "../../../packages/adapters/claude-local/src/server/prompt-cache.js";
 import { stageCodexHomeForSync } from "../../../packages/adapters/codex-local/src/server/codex-home.js";
 
-describe("default feedback skill delivery", () => {
+describe("opt-in feedback skill delivery", () => {
   const cleanup: string[] = [];
   const keys = ["paperclip", "complain", "suggestion-box"].map(name => `paperclipai/paperclip/${name}`);
   afterEach(async () => {
@@ -17,21 +17,23 @@ describe("default feedback skill delivery", () => {
     await Promise.all(cleanup.splice(0).map(root => rm(root, { recursive: true, force: true })));
   });
 
-  it.each([undefined, []])("resolves defaults for Codex and Claude with selection %s", async (desiredSkills) => {
+  it.each([undefined, []])("does not deliver feedback skills to Codex and Claude with selection %s", async (desiredSkills) => {
     const config = desiredSkills ? { paperclipSkillSync: { desiredSkills } } : {};
     for (const [adapterType, list] of [["codex_local", listCodexSkills], ["claude_local", listClaudeSkills]] as const) {
       const snapshot = await list({ agentId: "agent", companyId: "company", adapterType, config });
-      expect(snapshot.desiredSkills).toEqual(expect.arrayContaining(keys));
-      expect(snapshot.entries.filter(e => keys.includes(e.key)).every(e => e.state === "configured")).toBe(true);
+      expect(snapshot.desiredSkills).toEqual([keys[0]]);
+      expect(snapshot.entries.filter(e => keys.includes(e.key)).map(e => [e.key, e.state]).sort()).toEqual([
+        [keys[1], "available"], [keys[0], "configured"], [keys[2], "available"],
+      ]);
     }
   });
 
-  it("mounts both skills and their shared helper for Codex, Claude and the Codex sandbox home", async () => {
+  it("mounts both selected skills and their shared helper for Codex, Claude and the Codex sandbox home", async () => {
     const root = await mkdtemp(join(tmpdir(), "paperclip-commentary-skills-"));
     cleanup.push(root);
     vi.stubEnv("PAPERCLIP_HOME", root);
     const entries = await readPaperclipRuntimeSkillEntries({}, import.meta.dirname, [fileURLToPath(new URL("../../../skills", import.meta.url))]);
-    const desiredSkillNames = resolveLegacyPaperclipDesiredSkillNames({}, entries);
+    const desiredSkillNames = resolveLegacyPaperclipDesiredSkillNames({ paperclipSkillSync: { desiredSkills: keys.slice(1) } }, entries);
     const selected = entries.filter(e => desiredSkillNames.includes(e.key));
     const codexHome = join(root, "codex");
     await ensureCodexSkillsInjected(async () => {}, { skillsHome: join(codexHome, "skills"), skillsEntries: entries, desiredSkillNames });

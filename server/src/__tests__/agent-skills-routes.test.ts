@@ -1661,7 +1661,10 @@ describe("agent skill routes", () => {
     );
   });
 
-  it("unions requested skills with the CEO defaults instead of replacing them", async () => {
+  it.each([
+    { requested: ["paperclip"], expected: ["paperclipai/paperclip/paperclip"] },
+    { requested: [], expected: [] },
+  ])("uses an explicit CEO skill list $requested without adding defaults", async ({ requested, expected }) => {
     const res = await request(await createApp(createDb(true)))
       .post("/api/companies/company-1/agent-hires")
       .send({
@@ -1669,7 +1672,7 @@ describe("agent skill routes", () => {
         role: "ceo",
         adapterType: "claude_local",
         runner: "legacy",
-        desiredSkills: ["paperclip"],
+        desiredSkills: requested,
         adapterConfig: {},
       });
 
@@ -1677,10 +1680,7 @@ describe("agent skill routes", () => {
     const createInput = mockAgentService.create.mock.calls[0]?.[1] as {
       adapterConfig: { paperclipSkillSync: { desiredSkills: string[] } };
     };
-    const desired = createInput.adapterConfig.paperclipSkillSync.desiredSkills;
-    // "paperclip" resolves to its canonical key and dedupes with the default.
-    expect(desired).toHaveLength(6);
-    expect(desired).toContain("paperclipai/paperclip/paperclip");
+    expect(createInput.adapterConfig.paperclipSkillSync.desiredSkills).toEqual(expected);
   });
 
   it("does not add default skills to non-CEO hires", async () => {

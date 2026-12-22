@@ -121,15 +121,16 @@ Skill-capable legacy local adapters always select the bundled
 runtime inventory. This applies to existing agents without a stored skill
 preference and to explicit empty optional-skill selections. The operational
 skill supplies the control-plane workflow that those adapters need for
-heartbeats. The `complain` and `suggestion-box` runtime skills are also selected
-automatically alongside it; see [Agent commentary](agent-commentary.md).
-Other runtime skills remain controlled by
-`paperclipSkillSync.desiredSkills`. The native `paperclip_runner` does not use
+heartbeats. All other runtime skills, including `complain` and `suggestion-box`
+(see [Agent commentary](agent-commentary.md)), are controlled by
+`paperclipSkillSync.desiredSkills`. A new CEO starts with the core Paperclip
+skills only when the create request does not name any skills; an explicit list
+is used as given. The native `paperclip_runner` does not use
 this legacy default because its protocol supplies the control-plane contract.
 An empty native runtime selection returns before company skill inventory work.
 An explicit empty stored key set does the same. Nonempty selections still use
 the current inventory, version and access checks. Legacy automatic selections
-still resolve their operational and feedback skills.
+still resolve their operational skill.
 
 Validate the catalog without writing the manifest:
 
